@@ -41,7 +41,7 @@ class FinanceControllerTest {
     @Test
     void getAllAccounts_returnsAccountsFromService() {
         given(financeService.getAllAccounts())
-                .willReturn(List.of(new AccountResponseDTO(1, "Checking", "Bank", "ASSET", false)));
+                .willReturn(List.of(new AccountResponseDTO(1, "Checking", "Bank", "ASSET", false, null)));
 
         assertThat(mvc.get().uri("/api/finance/accounts"))
                 .hasStatusOk()
@@ -53,7 +53,7 @@ class FinanceControllerTest {
     @Test
     void createAccount_returnsCreatedAccount() {
         given(financeService.createAccount(any()))
-                .willReturn(new AccountResponseDTO(7, "Checking", "Bank", "ASSET", false));
+                .willReturn(new AccountResponseDTO(7, "Checking", "Bank", "ASSET", false, null));
 
         assertThat(mvc.post()
                         .uri("/api/finance/accounts")
@@ -181,7 +181,7 @@ class FinanceControllerTest {
     @Test
     void updateAccount_returnsTheUpdatedAccount() {
         given(financeService.updateAccount(eq(5), any()))
-                .willReturn(new AccountResponseDTO(5, "Brokerage", "Investments", "ASSET", true));
+                .willReturn(new AccountResponseDTO(5, "Brokerage", "Investments", "ASSET", true, null));
 
         assertThat(mvc.put()
                         .uri("/api/finance/accounts/5")

@@ -86,7 +86,7 @@ class FinanceServiceAccountsTest {
         AccountResponseDTO result =
                 service.updateAccount(5, new AccountUpdateRequestDTO("  Brokerage ", "Investments", false));
 
-        assertThat(result).isEqualTo(new AccountResponseDTO(5, "Brokerage", "Investments", "ASSET", false));
+        assertThat(result).isEqualTo(new AccountResponseDTO(5, "Brokerage", "Investments", "ASSET", false, null));
     }
 
     @Test

@@ -34,6 +34,14 @@ public class Account {
     @Column(name = "archived", nullable = false)
     private boolean archived;
 
+    /**
+     * Text that finds this account's row in a pasted Morgan Stanley Home page,
+     * e.g. the last four digits or "Empower". Null: not imported.
+     * See db/2026-12-12-finance-account-import-match.sql.
+     */
+    @Column(name = "import_match", length = 50)
+    private String importMatch;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "account_type_id", nullable = false)
     private AccountType accountType;

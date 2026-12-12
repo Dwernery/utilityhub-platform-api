@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.utilityhub.api.dto.request.AccountBalanceUpdateRequestDTO;
 import com.utilityhub.api.dto.request.AccountCreateRequestDTO;
+import com.utilityhub.api.dto.request.AccountImportMatchRequestDTO;
+import com.utilityhub.api.dto.request.BalanceImportRequestDTO;
 import com.utilityhub.api.dto.request.AccountUpdateRequestDTO;
 import com.utilityhub.api.dto.request.IncomeSourceCreateRequestDTO;
 import com.utilityhub.api.dto.request.IncomeSourceUpdateRequestDTO;
@@ -71,6 +73,13 @@ public class FinanceController {
         return financeService.updateAccount(accountId, request);
     }
 
+    /** Sets or clears the text that finds this account in a Morgan Stanley import. */
+    @PutMapping("/accounts/{accountId}/import-match")
+    public AccountResponseDTO updateImportMatch(
+            @PathVariable Integer accountId, @Valid @RequestBody AccountImportMatchRequestDTO request) {
+        return financeService.updateImportMatch(accountId, request.importMatch());
+    }
+
     /** Creates the balance if it doesn't exist, replaces it if it does. */
     @PutMapping("/accounts/{accountId}/balances/{balanceDate}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -87,6 +96,18 @@ public class FinanceController {
             @PathVariable Integer accountId,
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate balanceDate) {
         financeService.deleteAccountBalance(accountId, balanceDate);
+    }
+
+    /**
+     * Creates or replaces several balances for one month, all or nothing.
+     * The date must be the first of a month.
+     */
+    @PutMapping("/balances/{balanceDate}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void importBalances(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate balanceDate,
+            @Valid @RequestBody BalanceImportRequestDTO request) {
+        financeService.importBalances(balanceDate, request.balances());
     }
 
     /**

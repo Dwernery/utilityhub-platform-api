@@ -29,6 +29,7 @@ import com.utilityhub.api.db.repository.finance.IncomeSourceRepository;
 import com.utilityhub.api.db.repository.finance.NetWorthSnapshotRepository;
 import com.utilityhub.api.db.repository.finance.TransactionRepository;
 import com.utilityhub.api.dto.request.AccountCreateRequestDTO;
+import com.utilityhub.api.dto.request.BalanceImportRequestDTO;
 import com.utilityhub.api.dto.request.AccountUpdateRequestDTO;
 import com.utilityhub.api.dto.request.IncomeSourceCreateRequestDTO;
 import com.utilityhub.api.dto.request.IncomeSourceUpdateRequestDTO;
@@ -156,6 +157,31 @@ public class FinanceService {
         return new BalanceCopyResponseDTO(fromDate, balanceDate, copied);
     }
 
+    /**
+     * Saves several balances for one month in a single transaction (the web
+     * app's Morgan Stanley import): every account must exist and appear once,
+     * or nothing is saved. Each balance is created or replaced, as with PUT.
+     */
+    @Transactional
+    public void importBalances(LocalDate balanceDate, List<BalanceImportRequestDTO.Entry> entries) {
+        if (balanceDate.getDayOfMonth() != 1) {
+            throw new InvalidRequestException(
+                    "balanceDate must be the first day of a month, e.g. " + balanceDate.withDayOfMonth(1));
+        }
+        List<Integer> ids = entries.stream().map(BalanceImportRequestDTO.Entry::accountId).toList();
+        if (ids.stream().distinct().count() != ids.size()) {
+            throw new InvalidRequestException("Each account can appear only once in an import");
+        }
+        List<Integer> missing = ids.stream()
+                .filter(id -> !accountRepository.existsById(id))
+                .toList();
+        if (!missing.isEmpty()) {
+            throw new ResourceNotFoundException("Account", missing.get(0));
+        }
+        entries.forEach(e -> accountMonthlyBalanceRepository.upsertBalance(e.accountId(), balanceDate, e.balance()));
+        log.info("Imported {} balances for {}", entries.size(), balanceDate);
+    }
+
     private static final DateTimeFormatter MONTH_YEAR = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US);
 
     public List<TransactionResponseDTO> getAllTransactions() {
@@ -176,7 +202,8 @@ public class FinanceService {
                 account.getName(),
                 account.getAccountType().getName(),
                 account.getAccountType().getCategory().toString(),
-                account.isArchived());
+                account.isArchived(),
+                account.getImportMatch());
     }
 
     /** The type with this name, created in {@code category} if it's new. */
@@ -215,6 +242,18 @@ public class FinanceService {
                 saved.getId(),
                 saved.getAccountType().getName(),
                 saved.isArchived());
+        return toAccountDTO(saved);
+    }
+
+    /** Sets or clears (null or blank) the text that finds the account in an import. */
+    @Transactional
+    public AccountResponseDTO updateImportMatch(Integer accountId, String importMatch) {
+        Account account = accountRepository
+                .findById(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account", accountId));
+        account.setImportMatch(importMatch == null || importMatch.isBlank() ? null : importMatch.trim());
+        Account saved = accountRepository.save(account);
+        log.info("Set import match for account id={} ({})", saved.getId(), saved.getImportMatch() != null ? "set" : "cleared");
         return toAccountDTO(saved);
     }
 
